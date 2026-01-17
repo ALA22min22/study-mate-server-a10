@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 require('dotenv').config()
 const app = express();
-const port = process.env.PORT || 3000 || "https://study-mate-server-beta.vercel.app/";
+const port = process.env.PORT || 3000 || "https://study-mate-server-beta.vercel.app";
 const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 
 
@@ -38,12 +38,72 @@ app.get("/", (req, res) => {
 
 async function run() {
     try {
-        await client.connect();
+        // await client.connect();
 
         const database = client.db("study_mate");
         const topPartner = database.collection("topPartner");
         const newUserCollection = database.collection("NewUser");
         const requestCollection = database.collection("request");
+
+
+        
+
+// Dashboard Statistics API
+app.get("/admin-stats", async (req, res) => {
+    try {
+        // ১. total user
+        const totalUsers = await newUserCollection.estimatedDocumentCount();
+
+        // ২. total request
+        const totalRequests = await requestCollection.estimatedDocumentCount();
+
+        // ৩. chart data base on subject .
+        const subjectStats = await newUserCollection.aggregate([
+            {
+                $group: {
+                    _id: "$Subject", 
+                    count: { $sum: 1 }
+                }
+            },
+            {
+                $project: {
+                    _id: 0,
+                    name: "$_id",
+                    value: "$count"
+                }
+            }
+        ]).toArray();
+
+        // ৪. chart data base on exprience lebel.
+        const experienceStats = await newUserCollection.aggregate([
+            {
+                $group: {
+                    _id: "$ExperienceLevel", 
+                    count: { $sum: 1 }
+                }
+            },
+            {
+                $project: {
+                    _id: 0,
+                    name: "$_id",
+                    value: "$count"
+                }
+            }
+        ]).toArray();
+
+        res.send({
+            totalUsers,
+            totalRequests,
+            subjectStats,
+            experienceStats
+        });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).send({ message: "Error fetching stats" });
+    }
+});
+// ----------------------------------------------------
 
 
         //top-partners:
